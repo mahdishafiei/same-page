@@ -18,11 +18,48 @@
 <link rel="modulepreload" href="js/board.js">
 </head>
 <body>
-<div id="paper"></div>
-<canvas id="ink"></canvas>
-<canvas id="top"></canvas>
-<div id="ring" hidden></div>
-<div id="pens"></div>
+<div id="front">
+  <div id="paper"></div>
+  <canvas id="ink"></canvas>
+  <canvas id="top"></canvas>
+  <div id="ring" hidden></div>
+  <div id="pens"></div>
+</div>
+
+<!-- the back of the page: a game -->
+<section id="back" data-step="cover" hidden>
+  <canvas id="ghost"></canvas>
+  <div class="cover">
+    <svg viewBox="0 0 360 210" aria-hidden="true">
+      <g class="cardA"><rect x="42" y="14" width="180" height="180" rx="16" fill="#fff"/><g fill="none" stroke="#1677e8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M85 100c0-34 22-50 48-49 28 1 46 20 45 50-1 31-20 49-47 49-28 0-46-19-46-50z"/><path d="m91 74-6-37 28 18M150 54l27-19-3 39M113 96v5M149 94v6M124 117c5 7 12 7 17 0M99 113l-32 5M164 112l33 4"/></g></g>
+      <g class="cardB"><rect x="138" y="14" width="180" height="180" rx="16" fill="#fff"/><g fill="none" stroke="#e8442e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M182 110c1-30 20-46 45-46 27 0 47 17 47 45s-19 46-46 46c-27 1-47-16-46-45z"/><path d="m190 82-1-36 25 19M244 65l25-20 1 38M211 104v7M246 103v7M220 125c6 8 14 7 19-1M194 119l-30 1M262 118l31-2"/></g></g>
+    </svg>
+    <h2>Are we on the same page?</h2>
+    <p>You both get the same word. Draw it without seeing each other. Then your drawings land on top of each other, and you find out how alike you think.</p>
+    <button id="start" class="solid">Start</button>
+    <button id="callFriend" class="solid" hidden>Invite a friend</button>
+    <small id="ready"></small>
+  </div>
+  <div class="draw">
+    <header><small id="count"></small><h2 id="word"></h2></header>
+    <div id="timer"><i id="bar"></i><b id="left"></b></div>
+    <div class="card"><canvas id="pad"></canvas><canvas id="padTop"></canvas></div>
+    <footer><button id="padUndo">Undo</button><button id="padDone" class="solid">I’m done</button><small id="mood"></small></footer>
+  </div>
+  <div class="show">
+    <div id="stack" class="apart"><figure><canvas id="mineArt"></canvas><figcaption>You</figcaption></figure><figure><canvas id="theirArt"></canvas><figcaption id="nameThem"></figcaption></figure></div>
+    <div class="told">
+      <small id="wordAgain"></small><strong id="total"></strong><p id="verdict"></p>
+      <ul id="why"><li data-k="shape">Shape<u><i></i></u><b></b></li><li data-k="place">Place<u><i></i></u><b></b></li><li data-k="size">Size<u><i></i></u><b></b></li><li data-k="colour">Colour<u><i></i></u><b></b></li></ul>
+      <button id="next" class="solid"></button>
+    </div>
+  </div>
+  <div class="end">
+    <small>You two are</small><strong id="final"></strong><h2>on the same page</h2><p id="finalWord"></p>
+    <div id="album"></div>
+    <button id="replay" class="solid">Play again</button>
+  </div>
+</section>
 
 <button id="who" class="bar" data-state="wait"><i></i><span id="whoName">Connecting</span><small id="whoMs"></small></button>
 
@@ -30,9 +67,12 @@
   <button id="undo" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
   <button id="redo" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   <button id="wipe" class="warn" aria-label="Delete everything on the page" title="Delete everything on the page"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span>Delete all</span></button>
+  <button id="flip" aria-label="Turn the page over to play" title="Turn the page over to play"><svg viewBox="0 0 24 24"><path d="M12 3v18M12 5 5 7v12l7-2M15 5h4v13h-4" /></svg><span>Play</span></button>
   <button id="more" aria-label="More" title="More" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg></button>
   <button id="invite" class="solid">Invite</button>
 </div>
+
+<button id="turn" class="bar" hidden>Back to our drawing</button>
 
 <div id="menu" class="pop" hidden>
   <button id="fit">Show whole drawing</button>

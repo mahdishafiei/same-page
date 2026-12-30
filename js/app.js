@@ -2,6 +2,7 @@ import { Link } from './net.js';
 import { Board, PEN, MARKER, ERASER, CLEAR, M, newItem, addPoint, packItem, readItem, packLive, readLive } from './board.js';
 
 const $ = id => document.getElementById(id);
+const GAME = 20;                                               // messages for the game on the back of the page; older versions ignore them
 const query = new URLSearchParams(location.search);          // ?ns= and ?relay= exist for testing only
 const NS = query.get('ns') || '';
 const store = {
@@ -137,6 +138,7 @@ function onMessage(p, m) {
     case M.CANCEL: board.cancel(v.getUint32(1) + '.' + v.getUint32(5)); break;
     case M.CURSOR: if (fr) m[9] ? movePen(fr, v.getFloat32(1), v.getFloat32(5)) : idlePen(fr); break;
     case M.IDS: onIds(p, m); break;
+    case GAME: onGame(p, m); break;
     case M.STATE: {
       if (fr) fr.view = [v.getFloat32(9), v.getFloat32(13), v.getFloat32(17)];
       const same = v.getInt32(1) === board.hash && v.getUint32(5) === board.items.length;
@@ -171,9 +173,11 @@ function onPeer(p, what) {
       p.syncT = setTimeout(() => { p.syncT = 0; if (link.peers.get(p.id) === p) { sendIds(p, true); sendState(p); } }, 2500);
     }
     friends.get(p.id).b.textContent = nameOf(p);
+    if (what === 'new' || what === 'direct') tellSide(p);
     if (what === 'direct') { clearTimeout(p.syncT); p.syncT = 0; sendIds(p, true); sendState(p); }
   }
   showStatus();
+  if (what !== 'rtt') game?.refresh();
 }
 const nameOf = p => (typeof p.info?.name === 'string' && p.info.name.trim().slice(0, 20)) || 'Friend';
 
@@ -255,7 +259,7 @@ function resize() {
   board.resize(w, h);
   lookAt(cx, cy, had ? view.s : Math.min(w, h) / 820);
 }
-addEventListener('resize', resize);
+addEventListener('resize', () => { resize(); game?.fit(); });
 resize();
 
 /* ---------- tools ---------- */
@@ -517,7 +521,7 @@ for (const t of ['touchstart', 'touchmove', 'touchend']) topCanvas.addEventListe
 for (const t of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(t, e => { if (!e.target.closest?.('dialog')) e.preventDefault(); }, { passive: false });
 
 addEventListener('keydown', e => {
-  if (e.target.matches('dialog *')) return;
+  if (flipped || e.target.matches('dialog *')) return;
   const k = e.key.toLowerCase();
   if ((e.metaKey || e.ctrlKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -530,9 +534,9 @@ addEventListener('keyup', e => { if (e.key === ' ') space = false; });
 /* ---------- buttons, menu, invitation ---------- */
 
 let toastT;
-function toast(text, act) {
+function toast(text, act, label = 'Undo') {
   const t = $('toast'), b = t.lastElementChild;
-  t.firstElementChild.textContent = text; b.hidden = !act; b.onclick = () => { act(); t.hidden = true; };
+  t.firstElementChild.textContent = text; b.hidden = !act; b.textContent = label; b.onclick = () => { act(); t.hidden = true; };
   t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, act ? 6000 : 2200);
 }
 function closeMenu() { $('menu').hidden = true; $('more').setAttribute('aria-expanded', false); }
@@ -582,7 +586,7 @@ function openSheet() {
 }
 $('invite').onclick = openSheet;
 $('mine').onclick = () => { closeMenu(); openSheet(); };
-$('who').onclick = () => { const fr = [...friends.values()]; fr.length ? goTo(fr.find(x => x.on) || fr[0]) : openSheet(); };
+$('who').onclick = () => { if (flipped) return; const fr = [...friends.values()]; fr.length ? goTo(fr.find(x => x.on) || fr[0]) : openSheet(); };
 $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(pageLink()); } catch { $('link').select(); document.execCommand('copy'); }
   $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy link'; }, 1600);
@@ -597,6 +601,71 @@ $('name').oninput = () => {
 };
 $('name').onkeydown = e => { if (e.key === 'Enter') $('name').blur(); };
 $('link').onfocus = e => e.target.select();
+
+/* ---------- the back of the page ---------- */
+
+let flipped = false, turning = false, game = null, gameLoad = null, toolWas = PEN;
+const loadGame = () => gameLoad ||= import('./game.js').then(m => {
+  game = m.setup({
+    link, nameOf, store, toast, invite: openSheet, seconds: api.seconds,
+    colour: () => set.color[0], fingerDraws, flipped: () => flipped,
+    sawPencil: () => { if (!pencil) { pencil = true; store.set('pencil', true); showFinger(); } },
+    rival: () => { const ps = [...link.peers.values()]; return ps.find(p => p.back) || ps[0]; },
+  });
+  return game;
+}).catch(e => { gameLoad = null; throw e; });
+function tellSide(p) {
+  const j = new TextEncoder().encode(JSON.stringify({ k: 'side', back: flipped })), m = new Uint8Array(2 + j.length);
+  m[0] = GAME; m.set(j, 2); link.sure(m, p);
+}
+function onGame(p, m) {
+  if (m[1] === 0) {
+    const o = JSON.parse(new TextDecoder().decode(m.subarray(2)));
+    if (o.k === 'side') {
+      const came = o.back && !p.back;
+      p.canPlay = true; p.back = !!o.back;
+      if (came && !flipped) toast(`${nameOf(p)} turned the page over to play`, () => turn(true), 'Join');
+      $('flip').classList.toggle('call', !flipped && [...link.peers.values()].some(q => q.back));
+      return game?.refresh();
+    }
+  }
+  game?.onMessage(p, m);
+}
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const swing = (el, from, to, ease) => calm.matches ? null : Promise.race([
+  el.animate([{ transform: `perspective(1600px) rotateY(${from}deg)` }, { transform: `perspective(1600px) rotateY(${to}deg)` }], { duration: 230, easing: ease, fill: 'both' }).finished,
+  new Promise(r => setTimeout(r, 500)),
+]);
+async function turn(over) {
+  if (turning || over === flipped) return;
+  turning = true;
+  try {
+    if (over) { try { await loadGame(); } catch { return toast('The game could not load. Check your connection.'); } }
+    if (stroke) end();
+    closeMenu(); ring(null);
+    const a = over ? $('front') : $('back'), b = over ? $('back') : $('front'), dir = over ? 1 : -1;
+    if (over) {                                                // your drawing shows faintly through the paper
+      const g = $('ghost'), i = $('ink');
+      g.width = i.width / 4; g.height = i.height / 4;
+      g.getContext('2d').drawImage(i, 0, 0, g.width, g.height);
+      toolWas = set.tool; pick(PEN);
+    } else game.close();
+    flipped = over;
+    for (const p of link.peers.values()) tellSide(p);
+    document.body.classList.add('turning');
+    await swing(a, 0, 90 * dir, 'ease-in');
+    $('front').classList.toggle('away', over); $('back').hidden = !over; $('turn').hidden = !over;
+    document.body.classList.toggle('flipped', over);
+    if (!over) pick(toolWas);
+    $('flip').classList.remove('call');
+    await swing(b, -90 * dir, 0, 'ease-out');
+    for (const el of [a, b]) for (const an of el.getAnimations()) an.cancel();
+    document.body.classList.remove('turning');
+    game.refresh();
+  } finally { turning = false; }
+}
+$('flip').onclick = () => turn(true);
+$('turn').onclick = () => turn(false);
 
 /* ---------- coming and going ---------- */
 
@@ -615,7 +684,7 @@ addEventListener('online', () => link.wake());
 addEventListener('offline', showStatus);
 
 const api = {};                                                // looked at by test/two-ipads.html
-if (NS) window.samePage = Object.assign(api, { board, link, view, undos, set, showTools });
+if (NS) { window.samePage = Object.assign(api, { board, link, view, undos, set, showTools, turn }); Object.defineProperty(api, 'game', { get: () => game }); }
 
 // Undo keeps working after a reload: remember which strokes on this page were drawn here.
 const mine = store.get('mine:' + room, []);
