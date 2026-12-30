@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>Two iPads test</title>
+<style>body{margin:0;background:#3a3a3e;display:flex;gap:10px;height:100vh;padding:10px;box-sizing:border-box}iframe{flex:1;min-width:0;border:0;border-radius:14px;background:#fff}</style>
+<body><script>
+// Two copies of the app on one new page, with separate storage. Add ?relay to test the backup route.
+const room = 'test' + Math.random().toString(36).slice(2).padEnd(12, 'x'), extra = location.search.includes('relay') ? '&relay=1' : '';
+for (const n of ['a', 'b']) { localStorage.setItem('samepage' + n + ':name', JSON.stringify(n === 'a' ? 'Ana' : 'Ben')); const f = document.createElement('iframe'); f.src = `../index.html?ns=${n}${extra}#${room}`; f.id = n; document.body.append(f); }
+const win = n => document.getElementById(n).contentWindow, app = n => win(n).samePage, wait = ms => new Promise(r => setTimeout(r, ms));
+
+function pointer(n, type, x, y, o = {}) {
+  const w = win(n), c = w.document.getElementById('top');
+  c.dispatchEvent(new w.PointerEvent(type, { pointerId: 7, pointerType: 'pen', isPrimary: true, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y, pressure: .4, ...o }));
+}
+// Draws a line of points [x, y, pressure] at roughly the pace of a real pencil.
+async function draw(n, pts, o = {}, gap = 8) {
+  pointer(n, 'pointerdown', pts[0][0], pts[0][1], { pressure: pts[0][2] ?? .4, ...o });
+  for (const [x, y, p = .4] of pts.slice(1)) { if (gap) await wait(gap); pointer(n, 'pointermove', x, y, { pressure: p, ...o }); }
+  if (!o.hold) pointer(n, 'pointerup', ...pts[pts.length - 1].slice(0, 2), o);
+}
+const curve = (x, y, w, h, n = 60, turns = 2) => Array.from({ length: n }, (_, i) => { const k = i / (n - 1); return [x + w * k, y + h * Math.sin(k * turns * 2 * Math.PI), .15 + .6 * Math.sin(k * Math.PI)]; });
+// Same strokes, same order, same visibility on both sides?
+const list = n => app(n).board.items.map(i => i.key + ':' + i.hv + ':' + i.hidden + ':' + i.x.length).join();
+const same = () => list('a') === list('b') && app('a').board.hash === app('b').board.hash;
+// How many pixels differ between the two pictures (0-1).
+function diff() {
+  const [p, q] = ['a', 'b'].map(n => app(n).board.picture()), d = [p, q].map(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data);
+  if (d[0].length !== d[1].length) return 'size';
+  let k = 0; for (let i = 0; i < d[0].length; i += 4) if (Math.abs(d[0][i] - d[1][i]) + Math.abs(d[0][i + 1] - d[1][i + 1]) > 40) k++;
+  return k / (d[0].length / 4);
+}
+</script>

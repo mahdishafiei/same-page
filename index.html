@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Same Page</title>
+<meta name="description" content="Draw together on one page, live, from two iPads.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Same Page">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fffefb">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/net.js">
+<link rel="modulepreload" href="js/board.js">
+</head>
+<body>
+<div id="paper"></div>
+<canvas id="ink"></canvas>
+<canvas id="top"></canvas>
+<div id="ring" hidden></div>
+<div id="pens"></div>
+
+<button id="who" class="bar" data-state="wait"><i></i><span id="whoName">Connecting</span><small id="whoMs"></small></button>
+
+<div id="acts" class="bar">
+  <button id="undo" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button id="redo" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <button id="more" aria-label="More" title="More" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg></button>
+  <button id="invite" class="solid">Invite</button>
+</div>
+
+<div id="menu" class="pop" hidden>
+  <button id="fit">Show whole drawing</button>
+  <button id="save">Save as picture</button>
+  <label><span>Draw with finger</span><input type="checkbox" id="finger" role="switch"></label>
+  <label><span>Dotted paper</span><input type="checkbox" id="dots" role="switch"></label>
+  <hr>
+  <button id="mine">Link and your name</button>
+  <button id="fresh">Start a new page</button>
+  <button id="wipe" class="warn">Clear this page</button>
+</div>
+
+<div id="dock" class="bar">
+  <div id="tools">
+    <button data-tool="0" aria-label="Pen"><svg viewBox="0 0 40 76"><path class="tip" d="M20 2 26.5 19h-13z"/><path d="M13.5 19h13L31 32H9z" fill="#d9d5cc"/><path d="M9 32h22v75H9z" fill="#fff"/><path d="M9 32h7v75H9z" fill="#efece5"/><path class="tip" d="M9 40h22v6H9z"/></svg></button>
+    <button data-tool="1" aria-label="Highlighter"><svg viewBox="0 0 40 76"><path class="tip" d="M14 9 26 3v17H14z"/><path d="M12 19h16l4 12H8z" fill="#d9d5cc"/><path d="M6 31h28v75H6z" fill="#fff"/><path d="M6 31h9v75H6z" fill="#efece5"/><path class="tip" d="M6 39h28v13H6z" opacity=".55"/></svg></button>
+    <button data-tool="2" aria-label="Eraser"><svg viewBox="0 0 40 76"><path d="M8 24V13a9 9 0 0 1 9-9h6a9 9 0 0 1 9 9v11z" fill="#f2919b"/><path d="M8 24V13a9 9 0 0 1 8-9v20z" fill="#e67b87"/><path d="M7 24h26v11H7z" fill="#b9bdc4"/><path d="M7 27.5h26M7 31.5h26" stroke="#93989f" stroke-width="1.4"/><path d="M8 35h24v75H8z" fill="#fff"/><path d="M8 35h8v75H8z" fill="#efece5"/></svg></button>
+  </div>
+  <div id="size"><input type="range" id="sizer" min="0" max="100" aria-label="Thickness"><b id="blob" hidden></b></div>
+  <div id="inks"></div>
+</div>
+
+<div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
+
+<dialog id="sheet">
+  <h1>Draw on the same page</h1>
+  <p>Send this link to your friend. As soon as they open it, you see each other’s pens move.</p>
+  <label for="name">Your name</label>
+  <input id="name" maxlength="20" autocomplete="given-name" placeholder="Shown next to your pen">
+  <label for="link">Link to this page</label>
+  <input id="link" readonly>
+  <div class="row"><button id="copy">Copy link</button><button id="share" class="solid">Send link</button></div>
+  <button id="close" class="plain">Start drawing</button>
+  <p class="fine">Anyone with the link can draw here. The drawing is kept on your devices, not on a server.</p>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
