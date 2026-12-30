@@ -16,7 +16,7 @@ const verdict = n => VERDICT.find(([m]) => n >= m)[1];
 export function setup(env) {                                   // env: link, nameOf, store, colour(), fingerDraws(), sawPencil(), rival(), seconds
   const { link } = env, back = $('back'), pad = $('pad'), padTop = $('padTop');
   let step = 'cover', G = null, card = null, cur = null, n = 0, locked = true, clock = 0, ends = 0, nag = 0;
-  const seconds = env.seconds || 25;
+  const seconds = env.seconds || 60;
 
   function show(s) { step = s; back.dataset.step = document.body.dataset.step = s; refresh(); }
   const say = (p, o) => { const j = new TextEncoder().encode(JSON.stringify(o)), m = new Uint8Array(2 + j.length); m[0] = GAME; m.set(j, 2); link.sure(m, p); };
