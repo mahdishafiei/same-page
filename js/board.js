@@ -131,13 +131,14 @@ export class Board {
     this.hash = 0; this.clock = 0;
     this.view = { x: 0, y: 0, s: 1 };       // where we want to be: screen = world * s + (x, y)
     this.done = { x: 0, y: 0, s: 1 };       // where the ink canvas was last painted
-    this.dirty = ALL; this.cost = 0; this.topUsed = false; this.ahead = null;
+    this.dirty = ALL; this.cost = 0; this.used = null; this.ahead = null;
     this.flush = this.flush.bind(this);
   }
   resize(w, h) {
     this.w = w; this.h = h;
     this.dpr = Math.min(devicePixelRatio || 1, 2);
     for (const c of [this.ink, this.top]) { c.width = Math.round(w * this.dpr); c.height = Math.round(h * this.dpr); }
+    this.used = null;                       // resizing empties both canvases
     this.dirty = ALL; this.soon();
   }
   soon() { if (!this.raf) this.raf = requestAnimationFrame(this.flush); }
@@ -273,18 +274,27 @@ export class Board {
     c.restore();
     if (all) this.cost = this.cost * .5 + (performance.now() - t) * .5;
   }
+  use(l, t, r, b) {                                        // remember which part of the top layer is in use
+    const { x, y, s } = this.view, d = this.dpr, u = this.used ||= [Infinity, Infinity, -Infinity, -Infinity];
+    u[0] = Math.min(u[0], Math.floor((l * s + x) * d) - 2); u[1] = Math.min(u[1], Math.floor((t * s + y) * d) - 2);
+    u[2] = Math.max(u[2], Math.ceil((r * s + x) * d) + 2); u[3] = Math.max(u[3], Math.ceil((b * s + y) * d) + 2);
+  }
   paintTop() {
     const c = this.tc;
-    if (this.topUsed) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.top.width, this.top.height); this.topUsed = false; }
+    if (this.used) {                                       // wipe only what was painted last time, not the whole screen
+      const [l, t, r, b] = this.used;
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(l, t, r - l, b - t); this.used = null;
+    }
     for (const s of this.live.values()) {
       if (s.tool === ERASER || !s.x.length) continue;
-      this.topUsed = true;
       this.toWorld(c, this.view);
-      if (s.tool === MARKER) { paintPieces(c, s, 1, s.x.length, true); continue; }
+      if (s.tool === MARKER) { this.use(...s.bb); paintPieces(c, s, 1, s.x.length, true); continue; }
+      const n = s.x.length, pad = s.size * .9 + 1;
+      for (let i = Math.max(0, n - 2); i < n; i++) this.use(s.x[i] - pad, s.y[i] - pad, s.x[i] + pad, s.y[i] + pad);
       paintPieces(c, s, 1, 1, true);                       // from the last finished piece to the tip
       if (s === this.ahead?.it && this.ahead.pts.length) { // where the pencil is about to be
         c.beginPath(); c.moveTo(s.x[s.x.length - 1], s.y[s.y.length - 1]);
-        for (const [x, y] of this.ahead.pts) c.lineTo(x, y);
+        for (const [x, y] of this.ahead.pts) { c.lineTo(x, y); this.use(x - pad, y - pad, x + pad, y + pad); }
         c.stroke();
       }
     }
