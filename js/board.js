@@ -213,11 +213,11 @@ export class Board {
     this.live.delete(key);
     this.touch(s.bb);
   }
-  visible() {
-    let i = this.items.length;
-    while (i && !(this.items[i - 1].tool === CLEAR && !this.items[i - 1].hidden)) i--;
-    return this.items.slice(i).filter(it => !it.hidden);
+  // The latest "delete all" that is in force, if any. Everything before it is off the page.
+  cleared() {
+    for (let i = this.items.length - 1; i >= 0; i--) if (this.items[i].tool === CLEAR && !this.items[i].hidden) return this.items[i];
   }
+  visible() { return this.items.slice(this.items.indexOf(this.cleared()) + 1).filter(it => !it.hidden); }
   bounds() {
     const b = [Infinity, Infinity, -Infinity, -Infinity];
     for (const { tool, bb } of this.visible()) if (tool !== ERASER) { b[0] = Math.min(b[0], bb[0]); b[1] = Math.min(b[1], bb[1]); b[2] = Math.max(b[2], bb[2]); b[3] = Math.max(b[3], bb[3]); }

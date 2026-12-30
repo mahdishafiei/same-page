@@ -122,10 +122,16 @@ function onMessage(p, m) {
       if (api.onLive) api.onLive(s);
       break;
     }
-    case M.ITEM: { const it = readItem(m); if (board.add(it)) keep(board.byKey.get(it.key)); break; }
+    case M.ITEM: {
+      const it = readItem(m), fresh = !board.byKey.has(it.key) && it.a === p.id;
+      if (!board.add(it)) break;
+      keep(board.byKey.get(it.key));
+      if (it.tool === CLEAR) { showUndo(); if (fresh && board.cleared() === it) toast(`${nameOf(p)} deleted everything`, () => restore(it.key)); }
+      break;
+    }
     case M.HIDE: {
       const key = v.getUint32(1) + '.' + v.getUint32(5);
-      if (board.hide(key, v.getUint16(9), !!m[11])) keep(board.byKey.get(key));
+      if (board.hide(key, v.getUint16(9), !!m[11])) { keep(board.byKey.get(key)); showUndo(); }
       break;
     }
     case M.CANCEL: board.cancel(v.getUint32(1) + '.' + v.getUint32(5)); break;
@@ -307,7 +313,13 @@ showTools();
 /* ---------- undo, redo, clear ---------- */
 
 const undos = [], redos = [];
-function showUndo() { $('undo').disabled = !undos.some(k => !board.byKey.get(k)?.hidden); $('redo').disabled = !redos.length; }
+// My newest stroke that is still on the page, or my "delete all" if that is what emptied it.
+function nextUndo() {
+  const on = new Set(board.visible()).add(board.cleared());
+  for (let i = undos.length - 1; i >= 0; i--) if (on.has(board.byKey.get(undos[i]))) return i;
+  return -1;
+}
+function showUndo() { $('undo').disabled = nextUndo() < 0; $('redo').disabled = !redos.length; }
 function flip(from, to, hidden) {
   while (from.length) {
     const it = board.byKey.get(from.pop());
@@ -318,7 +330,11 @@ function flip(from, to, hidden) {
   }
   showUndo();
 }
-const undo = () => flip(undos, redos, true), redo = () => flip(redos, undos, false);
+function undo() {
+  const i = nextUndo();
+  if (i >= 0) { undos.push(...undos.splice(i, 1)); flip(undos, redos, true); }
+}
+const redo = () => flip(redos, undos, false);
 $('undo').onclick = undo; $('redo').onclick = redo;
 function finish(it) {
   board.add(it); link.sure(packItem(it)); keep(it);
@@ -529,12 +545,17 @@ $('paper').className = $('dots').checked ? 'dots' : '';
 $('dots').onchange = e => { store.set('dots', e.target.checked); $('paper').className = e.target.checked ? 'dots' : ''; };
 $('fit').onclick = () => { closeMenu(); fitAll(); };
 $('fresh').onclick = () => { closeMenu(); saveNow(); const r = newRoom(); store.set('fresh', r); location.hash = r; };
+// Puts everything back, whoever deleted it.
+function restore(key) {
+  const it = board.byKey.get(key);
+  if (it && !it.hidden) { board.hide(key, it.hv + 1, true); sendHide(it); showUndo(); }
+}
 $('wipe').onclick = () => {
   closeMenu();
-  if (!board.visible().length) return;
+  if (!board.visible().length) return toast('The page is already empty');
   finish(newItem(me, ++count, ++board.clock, CLEAR, 0, 0));
   const k = undos[undos.length - 1];
-  toast('Page cleared', () => { if (undos[undos.length - 1] === k) undo(); else { const it = board.byKey.get(k); if (!it.hidden) { board.hide(k, it.hv + 1, true); sendHide(it); } } });
+  toast('Everything deleted', () => restore(k));
 };
 $('save').onclick = () => {
   closeMenu();
@@ -596,7 +617,13 @@ addEventListener('offline', showStatus);
 const api = {};                                                // looked at by test/two-ipads.html
 if (NS) window.samePage = Object.assign(api, { board, link, view, undos, set, showTools });
 
-dbReady.then(() => { if (board.items.length && !link.peers.size) { const b = board.bounds(); if (b) fitAll(); } });
+// Undo keeps working after a reload: remember which strokes on this page were drawn here.
+const mine = store.get('mine:' + room, []);
+store.set('mine:' + room, [...mine, me].slice(-60));
+dbReady.then(() => {
+  undos.unshift(...board.items.filter(it => !it.hidden && mine.includes(it.a)).map(it => it.key));
+  showUndo();
+ if (board.items.length && !link.peers.size) { const b = board.bounds(); if (b) fitAll(); } });
 link.start();
 showStatus(); showUndo();
 if (firstTime) openSheet();

@@ -27,8 +27,9 @@
 <button id="who" class="bar" data-state="wait"><i></i><span id="whoName">Connecting</span><small id="whoMs"></small></button>
 
 <div id="acts" class="bar">
-  <button id="undo" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button id="undo" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
   <button id="redo" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <button id="wipe" class="warn" aria-label="Delete everything on the page" title="Delete everything on the page"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span>Delete all</span></button>
   <button id="more" aria-label="More" title="More" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg></button>
   <button id="invite" class="solid">Invite</button>
 </div>
@@ -41,7 +42,6 @@
   <hr>
   <button id="mine">Link and your name</button>
   <button id="fresh">Start a new page</button>
-  <button id="wipe" class="warn">Clear this page</button>
 </div>
 
 <div id="dock" class="bar">

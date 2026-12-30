@@ -38,7 +38,8 @@ canvas{transform-origin:0 0;pointer-events:none}
 @keyframes wait{50%{opacity:.25}}
 
 #acts{top:calc(14px + var(--t));right:calc(14px + var(--r));height:52px;padding:4px;display:flex;gap:2px}
-#acts button{height:44px;min-width:44px;border-radius:14px;display:grid;place-items:center}
+#acts button{height:44px;min-width:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:7px}
+#acts button:has(span){padding:0 13px 0 10px}
 #acts svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #acts button:disabled{opacity:.26}
 #acts button:not(:disabled):not(.solid):active,#acts [aria-expanded=true]{background:#f1eee7}
@@ -95,5 +96,7 @@ dialog .fine{font-size:13px;margin:0;color:var(--soft);text-align:center;text-wr
   #dock{height:auto;flex-wrap:wrap;justify-content:center;gap:0 14px;padding:0 10px 4px;width:calc(100vw - 20px)}
   #tools{height:98px;margin-bottom:0}#inks{width:100%;justify-content:space-between;border-top:1px solid var(--line)}#inks>*{width:34px}
   #who{padding:0 12px;gap:7px;max-width:calc(100vw - 268px)}#acts .solid{padding:0 13px}
+  #acts span{display:none}#acts button:has(span){padding:0}
 }
+@media(max-width:480px){#redo{display:none!important}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
